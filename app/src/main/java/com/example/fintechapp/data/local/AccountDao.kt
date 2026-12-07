@@ -11,8 +11,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AccountDao {
+    @Query("SELECT EXISTS(SELECT 1 FROM accounts WHERE customerId = :customerId)")
+    suspend fun hasAccounts(customerId: String): Boolean
 
-    @Query("SELECT * FROM accounts WHERE customerId = :customerId")
+
+    @Query("SELECT * FROM accounts WHERE customerId = :customerId ORDER BY accountType, id")
     fun getAccountsForUser(customerId: String): Flow<List<Account>>
 
     @Query("SELECT * FROM accounts WHERE id = :accountId")

@@ -74,7 +74,7 @@
             app:layout_constraintBottom_toBottomOf="@id/transactionStatus"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/transactionStatus"
-            app:tint="@color/material_dynamic_primary50"
+            app:tint="?attr/colorPrimary"
             tools:src="@drawable/ic_transfer" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

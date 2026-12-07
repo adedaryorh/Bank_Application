@@ -1,166 +1,91 @@
 package com.example.fintechapp.ui.transfer
 
+import android.app.Dialog
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.example.fintechapp.R
 import com.example.fintechapp.data.model.Account
 import com.example.fintechapp.databinding.DialogTransferConfirmationBinding
+import com.example.fintechapp.util.displayName
+import com.example.fintechapp.util.formatDemoAmount
 import com.example.fintechapp.ui.accounts.AccountsViewModel
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import java.math.BigDecimal
+import java.util.UUID
 import kotlinx.coroutines.launch
-import org.koin.androidx.viewmodel.ext.android.viewModel
-import java.text.NumberFormat
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class TransferReviewDialogFragment : DialogFragment() {
-    private lateinit var binding: DialogTransferConfirmationBinding
+    private val accountsViewModel: AccountsViewModel by activityViewModel()
+    private var confirmationRequested = false
 
-    private val accountsViewModel: AccountsViewModel by viewModel()
-    private var onTransferConfirmed: (() -> Unit)? = null
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val args = requireArguments()
+        val binding = DialogTransferConfirmationBinding.inflate(layoutInflater)
+        val amount = args.getString(AMOUNT).orEmpty().toBigDecimal()
+        binding.fromAccountName.text = args.getString(SOURCE_NAME)
+        binding.toAccountName.text = args.getString(DESTINATION_NAME)
+        binding.transferAmount.text = formatDemoAmount(amount)
 
-    private lateinit var fromAccount: Account
-    private lateinit var toAccount: Account
-    private var amount: Double = 0.0
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setStyle(
-            STYLE_NORMAL,
-            com.google.android.material.R.style.Theme_Material3_Light_Dialog_Alert
-        )
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        binding = DialogTransferConfirmationBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        // Get transfer details from arguments
-        arguments?.let { args ->
-            val fromAccountId = args.getString(ARG_FROM_ACCOUNT_ID) ?: return
-            val toAccountId = args.getString(ARG_TO_ACCOUNT_ID) ?: return
-            amount = args.getDouble(ARG_AMOUNT)
-
-            loadAccountDetails(fromAccountId, toAccountId)
-        }
-
-        setupButtons()
-    }
-
-    private fun loadAccountDetails(fromAccountId: String, toAccountId: String) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                accountsViewModel.accounts.collect { accounts ->
-                    fromAccount = accounts.find { it.id == fromAccountId } ?: return@collect
-                    toAccount = accounts.find { it.id == toAccountId } ?: return@collect
-                    updateUI()
+        binding.cancel.setOnClickListener { dismiss() }
+        binding.confirm.setOnClickListener {
+            confirmationRequested = true
+            binding.confirm.isEnabled = false
+            binding.cancel.isEnabled = false
+            isCancelable = false
+            lifecycleScope.launch {
+                val result = accountsViewModel.performTransfer(
+                    args.getString(TRANSFER_ID).orEmpty(),
+                    args.getString(SOURCE_ID).orEmpty(),
+                    args.getString(DESTINATION_ID).orEmpty(),
+                    amount
+                )
+                result.onSuccess {
+                    parentFragmentManager.setFragmentResult(TRANSFER_COMPLETE, Bundle.EMPTY)
+                    dismissAllowingStateLoss()
+                }.onFailure {
+                    confirmationRequested = false
+                    Snackbar.make(binding.root, it.message ?: getString(R.string.transfer_failed), Snackbar.LENGTH_LONG).show()
+                    binding.confirm.isEnabled = true
+                    binding.cancel.isEnabled = true
+                    isCancelable = true
                 }
             }
         }
-    }
-
-    private fun updateUI() {
-        binding.apply {
-            fromAccountName.text = fromAccount.accountHolder
-            toAccountName.text = toAccount.accountHolder
-            transferAmount.text = formatAmount(amount)
+        if (savedInstanceState?.getBoolean(CONFIRMATION_REQUESTED) == true) {
+            binding.confirm.post { binding.confirm.performClick() }
         }
+        return MaterialAlertDialogBuilder(requireContext()).setView(binding.root).create()
     }
 
-    private fun formatAmount(amount: Double): String {
-        return NumberFormat.getCurrencyInstance().format(amount)
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(CONFIRMATION_REQUESTED, confirmationRequested)
+        super.onSaveInstanceState(outState)
     }
-
-    private fun setupButtons() {
-        binding.cancel.setOnClickListener {
-            dismiss()
-        }
-
-        binding.confirm.setOnClickListener {
-            performTransfer()
-        }
-    }
-
-    private fun performTransfer() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                binding.confirm.isEnabled = false
-                binding.cancel.isEnabled = false
-
-                accountsViewModel.performTransfer(
-                    sourceId = fromAccount.id,
-                    destinationId = toAccount.id,
-                    amount = amount
-                )
-
-                showSuccessAndDismiss()
-            } catch (e: Exception) {
-                showError(e.message ?: "Transfer failed")
-                binding.confirm.isEnabled = true
-                binding.cancel.isEnabled = true
-            }
-        }
-    }
-
-    private fun showSuccessAndDismiss() {
-        onTransferConfirmed?.invoke()
-        dismiss()
-
-        // Show success message in the parent fragment
-        (parentFragment as? TransferFragment)?.let { fragment ->
-            Snackbar.make(
-                fragment.requireView(),
-                "Transfer completed successfully",
-                Snackbar.LENGTH_LONG
-            ).show()
-        }
-    }
-
-    private fun showError(message: String) {
-        Snackbar.make(
-            binding.root,
-            message,
-            Snackbar.LENGTH_LONG
-        ).setBackgroundTint(
-            ContextCompat.getColor(requireContext(), R.color.error)
-        ).show()
-    }
-
-    fun setOnTransferConfirmedListener(listener: () -> Unit) {
-        onTransferConfirmed = listener
-    }
-
 
     companion object {
-        private const val ARG_FROM_ACCOUNT_ID = "from_account_id"
-        private const val ARG_TO_ACCOUNT_ID = "to_account_id"
-        private const val ARG_AMOUNT = "amount"
+        const val TRANSFER_COMPLETE = "transfer-complete"
+        private const val CONFIRMATION_REQUESTED = "confirmation-requested"
+        private const val TRANSFER_ID = "transfer-id"
+        private const val SOURCE_ID = "source-id"
+        private const val DESTINATION_ID = "destination-id"
+        private const val SOURCE_NAME = "source-name"
+        private const val DESTINATION_NAME = "destination-name"
+        private const val AMOUNT = "amount"
 
-        fun newInstance(
-            fromAccountId: String,
-            toAccountId: String,
-            amount: Double
-        ): TransferReviewDialogFragment {
-            return TransferReviewDialogFragment().apply {
-                arguments = Bundle().apply {
-                    putString(ARG_FROM_ACCOUNT_ID, fromAccountId)
-                    putString(ARG_TO_ACCOUNT_ID, toAccountId)
-                    putDouble(ARG_AMOUNT, amount)
-                }
+        fun newInstance(source: Account, destination: Account, amount: BigDecimal) =
+            TransferReviewDialogFragment().apply {
+                arguments = bundleOf(
+                    TRANSFER_ID to UUID.randomUUID().toString(),
+                    SOURCE_ID to source.id,
+                    DESTINATION_ID to destination.id,
+                    SOURCE_NAME to source.displayName(),
+                    DESTINATION_NAME to destination.displayName(),
+                    AMOUNT to amount.toPlainString()
+                )
             }
-        }
     }
 }

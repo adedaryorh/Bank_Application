@@ -1,49 +1,77 @@
-
 package com.example.fintechapp.data.repository
 
-import com.example.fintechapp.data.local.AccountDao
-import com.example.fintechapp.data.local.TransactionDao
+import androidx.room.withTransaction
+import com.example.fintechapp.data.local.BankDatabase
+import com.example.fintechapp.data.model.Account
 import com.example.fintechapp.data.model.Transaction
+import java.math.BigDecimal
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
+class AccountRepository(private val database: BankDatabase) {
+    private val accounts = database.accountDao()
+    private val transactions = database.transactionDao()
 
-class AccountRepository(
-    private val accountDao: AccountDao,
-    private val transactionDao: TransactionDao
-) {
+    fun getAccountsForUser(userId: String) = flow {
+        database.withTransaction {
+            if (!accounts.hasAccounts(userId)) {
+                accounts.insertAccount(
+                    Account(customerId = userId, accountHolder = "Demo", accountType = "Checking", accountBalance = 1000.0)
+                )
+                accounts.insertAccount(
+                    Account(customerId = userId, accountHolder = "Demo", accountType = "Savings", accountBalance = 0.0)
+                )
+            }
+        }
+        emitAll(accounts.getAccountsForUser(userId))
+    }
 
-    fun getAccountsForUser(userId: String) = accountDao.getAccountsForUser(userId)
+    fun getHistory(userId: String) = transactions.getHistoryForUser(userId)
 
     suspend fun performTransfer(
+        userId: String,
+        transferId: String,
         sourceId: String,
         destinationId: String,
-        amount: Double
+        amount: BigDecimal
     ): Result<Transaction> {
         return try {
-            val sourceAccount = accountDao.getAccountById(sourceId) ?: return Result.failure(
-                Exception("Source account not found")
-            )
-            val destAccount = accountDao.getAccountById(destinationId) ?: return Result.failure(
-                Exception("Destination account not found")
-            )
-
-            if (sourceAccount.accountBalance < amount) {
-                return Result.failure(Exception("Insufficient funds"))
+            require(sourceId != destinationId) { "Select two different accounts" }
+            require(amount.signum() > 0 && amount.stripTrailingZeros().scale() <= 2 && amount.toDouble().isFinite()) {
+                "Enter a positive amount with up to two decimal places"
             }
+            val transaction = database.withTransaction {
+                val source = accounts.getAccountById(sourceId)?.takeIf { it.customerId == userId }
+                    ?: error("Source account is unavailable")
+                val destination = accounts.getAccountById(destinationId)?.takeIf { it.customerId == userId }
+                    ?: error("Destination account is unavailable")
 
-            sourceAccount.accountBalance -= amount
-            destAccount.accountBalance += amount
+                transactions.getTransactionById(transferId)?.let { existing ->
+                    check(existing.sourceAccountId == sourceId &&
+                        existing.destinationAccountId == destinationId &&
+                        BigDecimal.valueOf(existing.transferAmount).compareTo(amount) == 0
+                    ) { "Transfer details changed. Start a new transfer." }
+                    return@withTransaction existing
+                }
 
-            accountDao.updateAccount(sourceAccount)
-            accountDao.updateAccount(destAccount)
+                val remaining = BigDecimal.valueOf(source.accountBalance).subtract(amount)
+                require(remaining.signum() >= 0) { "Insufficient funds" }
+                val received = BigDecimal.valueOf(destination.accountBalance).add(amount)
+                check(received.toDouble().isFinite()) { "Destination balance is too large" }
+                check(accounts.updateAccount(source.copy(accountBalance = remaining.toDouble())) == 1)
+                check(accounts.updateAccount(destination.copy(accountBalance = received.toDouble())) == 1)
 
-            val transaction = Transaction(
-                sourceAccountId = sourceId,
-                destinationAccountId = destinationId,
-                transferAmount = amount
-            )
-            transactionDao.insertTransaction(transaction)
-
+                Transaction(
+                    id = transferId,
+                    sourceAccountId = sourceId,
+                    destinationAccountId = destinationId,
+                    transferAmount = amount.toDouble()
+                ).also { transactions.insertTransaction(it) }
+            }
             Result.success(transaction)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

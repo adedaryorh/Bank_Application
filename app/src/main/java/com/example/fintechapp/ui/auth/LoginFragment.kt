@@ -1,82 +1,61 @@
 package com.example.fintechapp.ui.auth
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.navigation.fragment.findNavController
 import com.example.fintechapp.R
 import com.example.fintechapp.databinding.FragmentLoginBinding
+import com.example.fintechapp.util.LoginUtils
+import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import androidx.navigation.fragment.findNavController
 
-class LoginFragment : Fragment() {
-    private var _binding: FragmentLoginBinding? = null
-    private val binding get() = _binding!!
-    private lateinit var auth: FirebaseAuth
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentLoginBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
+class LoginFragment : Fragment(R.layout.fragment_login) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        auth = FirebaseAuth.getInstance()
-
-        // Set up login button click listener
+        val binding = FragmentLoginBinding.bind(view)
         binding.btnLogin.setOnClickListener {
             val email = binding.etEmail.text.toString().trim()
-            val password = binding.etPassword.text.toString().trim()
+            val password = binding.etPassword.text.toString()
+            if (!LoginUtils.validateEmail(email)) {
+                binding.etEmail.error = getString(R.string.invalid_email)
+                return@setOnClickListener
+            }
+            if (!LoginUtils.validatePassword(password)) {
+                binding.etPassword.error = getString(R.string.invalid_password)
+                return@setOnClickListener
+            }
+            binding.btnLogin.isEnabled = false
+            FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password)
+                .addOnCompleteListener { task ->
+                    if (this.view === view && !task.isSuccessful) {
+                        binding.btnLogin.isEnabled = true
+                        Snackbar.make(view, R.string.login_failed, Snackbar.LENGTH_LONG).show()
+                    }
+                }
+        }
+        binding.tvForgotPassword.setOnClickListener {
+            val email = binding.etEmail.text.toString().trim()
+            if (!LoginUtils.validateEmail(email)) {
+                binding.etEmail.error = getString(R.string.invalid_email)
+                return@setOnClickListener
+            }
 
-            if (validateInputs(email, password)) {
-                loginUser(email, password)
+            binding.tvForgotPassword.isEnabled = false
+            FirebaseAuth.getInstance().sendPasswordResetEmail(email).addOnCompleteListener { task ->
+                if (this.view === view) {
+                    binding.tvForgotPassword.isEnabled = true
+                    val message = if (task.isSuccessful || task.exception is FirebaseAuthInvalidUserException) {
+                        R.string.password_reset_requested
+                    } else {
+                        R.string.password_reset_failed
+                    }
+                    Snackbar.make(view, message, Snackbar.LENGTH_LONG).show()
+                }
             }
         }
-
-        // Set up navigation to Sign-Up screen
         binding.tvSignup.setOnClickListener {
             findNavController().navigate(R.id.action_loginFragment_to_signupFragment)
         }
-    }
-
-    private fun validateInputs(email: String, password: String): Boolean {
-        var isValid = true
-
-        if (email.isEmpty()) {
-            binding.etEmail.error = "Email is required"
-            isValid = false
-        }
-        if (password.isEmpty()) {
-            binding.etPassword.error = "Password is required"
-            isValid = false
-        }
-
-        return isValid
-    }
-
-    private fun loginUser(email: String, password: String) {
-        auth.signInWithEmailAndPassword(email, password).addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                Toast.makeText(requireContext(), "Login Successful", Toast.LENGTH_SHORT).show()
-                // Navigate to user account screen
-                findNavController().navigate(R.id.action_loginFragment_to_usersFragment)
-            } else {
-                Toast.makeText(
-                    requireContext(),
-                    task.exception?.message ?: "Login failed",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }

@@ -6,7 +6,9 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.fintechapp.data.model.Account
+import com.example.fintechapp.R
 import com.example.fintechapp.databinding.ItemAccountBinding
+import com.example.fintechapp.util.formatDemoAmount
 
 
 class AccountAdapter :
@@ -16,9 +18,9 @@ class AccountAdapter :
         RecyclerView.ViewHolder(binding.root) {
         fun bind(account: Account) {
             binding.apply {
-                accountName.text = account.accountHolder
-                accountBalance.text = account.accountBalance.toString()
-                accountType.text = account.accountType
+                accountName.text = account.accountType
+                accountBalance.text = formatDemoAmount(account.accountBalance)
+                accountType.text = root.context.getString(R.string.account_ending_in, account.id.takeLast(8))
 
             }
 

@@ -1,41 +1,24 @@
-# Fintech App
+# BankClone
 
-This is a bank clone mobile application built using KOtlin and XML. 
+BankClone is a Kotlin Android demo that uses Firebase Authentication for email and password sign-in and Room for on-device accounts and transfers.
 
-It integrates Firebase and SQLite to manage user accounts, transactions, and local data storage.
+Each signed-in user gets demo checking and savings accounts on the device. Transfers move simulated NGN balances between those accounts, and completed transfers appear in history. The demo has no connection to real bank accounts or payment networks.
 
-## Features
-- User authentication (Login) using Firebase.
-- Local database using SQLite for storing user details, accounts, and transactions.
-- Transaction management and history tracking.
-- Modern UI built with Material Design.
+## Build and run
 
----
+1. Install Android Studio, JDK 17, Android SDK Platform 35, and Android SDK Build Tools 34.0.0.
+2. Set `ANDROID_HOME` to your SDK directory or let Android Studio write `local.properties`.
+3. Configure a Firebase Android app with the package name `com.example.fintechapp`. Enable the Email/Password sign-in provider under Firebase Authentication and put that project's `google-services.json` in `app/`.
+4. Run on a device or emulator with Android 8.0 (API 26) or later.
 
-## Prerequisites
-Before running the project, ensure the following are installed on your machine:
-1. [Android Studio](https://developer.android.com/studio)
-2. Java Development Kit (JDK) 8 or higher.
-3. A physical or virtual Android device running Android 8.0 (API level 26) or higher.
+```sh
+./gradlew assembleDebug testDebugUnitTest lintDebug
+```
 
----
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. To run the instrumented tests with a connected device or emulator, use `./gradlew connectedDebugAndroidTest`.
 
-## Setup Instructions
+To include the sign-up and transfer journey in the instrumented run, start the Firebase Auth emulator on port 9099 with a demo project. Use an Android emulator and run:
 
-### 
-DEsing workflow :![Screenshot from 2025-01-14 14-33-58](https://github.com/user-attachments/assets/3a929ed3-fdf5-4680-acb7-57bcdedce5dc)
-
-1. Clone the Repository
-git clone <https://github.com/adedaryorh/Bank_Application.git>
-
-
-Add the generated "google-services.json" file from Firebase to the app/ directory.
-
-
-
-
-
-Ensure Firebase services (Authentication, Realtime Database, etc.) are properly set up in your Firebase console.
-
-
-
+```sh
+./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.firebaseAuthEmulator=true
+```

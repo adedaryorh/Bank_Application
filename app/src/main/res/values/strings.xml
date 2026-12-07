@@ -43,7 +43,7 @@
     <string name="current_balance">Current Balance</string>
     <string name="email_txt">Email:</string>
     <string name="transfer_money">Transfer Money</string>
-    <string name="logout">Logout</string>
+    <string name="logout">Sign out</string>
     <string name="account_number_icon">account number icon</string>
     <string name="client_image">client image</string>
     <string name="email_of_client">email of client</string>
@@ -59,4 +59,38 @@
     <string name="login">Let\'s started</string>
     <string name="accounts">Accounts</string>
 
+    <string name="sign_in">Sign in</string>
+    <string name="profile">Profile</string>
+    <string name="demo_accounts">Demo accounts · Balances are simulated</string>
+    <string name="no_transactions">No transfers yet</string>
+    <string name="accounts_unavailable">Could not load accounts</string>
+    <string name="history_unavailable">Could not load transfers</string>
+    <string name="transfer_completed">Transfer completed</string>
+    <string name="transfer_failed">Transfer failed</string>
+    <string name="transfer_source_required">Select a source account</string>
+    <string name="transfer_destination_required">Select a destination account</string>
+    <string name="transfer_same_account">Select two different accounts</string>
+    <string name="transfer_invalid_amount">Enter a positive amount with up to two decimal places</string>
+    <string name="transfer_insufficient_funds">Insufficient funds</string>
+    <string name="invalid_email">Enter a valid email address</string>
+    <string name="invalid_password">Enter at least six characters</string>
+    <string name="password_mismatch">Passwords do not match</string>
+    <string name="login_failed">Could not sign in. Check your credentials and connection.</string>
+    <string name="signup_failed">Could not create an account. Check your email and connection.</string>
+    <string name="email_address">Email address</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm password</string>
+    <string name="forgot_password">Reset password</string>
+    <string name="password_reset_requested">If an account exists for that email, a reset link will be sent.</string>
+    <string name="password_reset_failed">Could not request a reset. Check your connection and try again.</string>
+    <string name="from_account">From account</string>
+    <string name="to_account">To account</string>
+    <string name="amount">Amount</string>
+    <string name="demo_currency">₦</string>
+    <string name="review_transfer">Review transfer</string>
+    <string name="confirm_transfer">Confirm transfer</string>
+    <string name="confirm">Confirm</string>
+    <string name="account_ending_in">Account ending in %1$s</string>
+    <string name="history_from">From %1$s</string>
+    <string name="history_to">To %1$s</string>
 </resources>

@@ -1,10 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    id("kotlin-android")
     id("kotlin-kapt")
     id("kotlin-parcelize")
-    id("androidx.navigation.safeargs.kotlin")
     alias(libs.plugins.google.gms.google.services)
 
 }
@@ -61,9 +59,8 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 
 
-    val nav_version = "2.3.5"
+    val nav_version = "2.8.5"
     //firebase .
-    implementation ("com.firebaseui:firebase-ui-auth:7.2.0")
 
     // navigation component
     implementation("androidx.navigation:navigation-fragment-ktx:$nav_version")
@@ -73,17 +70,13 @@ dependencies {
     val room_version = "2.6.1"
     implementation("androidx.room:room-runtime:$room_version")
     implementation("androidx.room:room-ktx:$room_version")
-    annotationProcessor("androidx.room:room-compiler:$room_version")
+    kapt("androidx.room:room-compiler:$room_version")
 
 
     // coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.5.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 
     // Lifecycle components
-    val lifecycle = "2.2.0"
-    implementation("androidx.lifecycle:lifecycle-extensions:$lifecycle")
-    implementation("androidx.lifecycle:lifecycle-common-java8:$lifecycle")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle")
 
     // circle image view
     implementation("de.hdodenhof:circleimageview:3.1.0")
@@ -91,7 +84,6 @@ dependencies {
     // Recycler Animation
     implementation("jp.wasabeef:recyclerview-animators:4.0.2")
 
-    implementation("io.insert-koin:koin-android:4.0.1")
-    implementation("io.insert-koin:koin-core:4.0.1")
+    implementation("io.insert-koin:koin-android:3.5.6")
 
 }

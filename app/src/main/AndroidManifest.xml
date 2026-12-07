@@ -6,7 +6,7 @@
 
     <application
         android:name=".MainApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -26,9 +26,5 @@
             </intent-filter>
         </activity>
 
-        <!-- LoginActivity -->
-        <activity
-            android:name=".ui.auth.LoginActivity"
-            android:exported="true" />
     </application>
 </manifest>

@@ -5,8 +5,12 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.fintechapp.R
 import com.example.fintechapp.data.model.Transaction
 import com.example.fintechapp.databinding.ItemTransactionBinding
+import com.example.fintechapp.util.formatDemoAmount
+import java.text.DateFormat
+import java.util.Date
 
 
 class TransactionAdapter :
@@ -16,11 +20,11 @@ class TransactionAdapter :
         RecyclerView.ViewHolder(binding.root) {
         fun bind(transaction: Transaction) {
             binding.apply {
-                transactionAmount.text = transaction.transferAmount.toString()
-                toAccount.text = transaction.destinationAccountId
-                fromAccount.text = transaction.sourceAccountId
-                transactionDate.text = transaction.timestamp.toString()
-                //transactionStatus.setText(transaction.status)
+                transactionAmount.text = formatDemoAmount(transaction.transferAmount)
+                toAccount.text = root.context.getString(R.string.history_to, transaction.destinationAccountId.takeLast(8))
+                fromAccount.text = root.context.getString(R.string.history_from, transaction.sourceAccountId.takeLast(8))
+                transactionDate.text = DateFormat.getDateTimeInstance().format(Date(transaction.timestamp))
+                transactionStatus.text = transaction.status.name.lowercase().replaceFirstChar { it.titlecase() }
             }
         }
     }

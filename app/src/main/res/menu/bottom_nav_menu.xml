@@ -6,7 +6,11 @@
         android:icon="@drawable/ic_accounts"
         android:title="@string/accounts" />
     <item
-        android:id="@+id/transactionsFragment"
+        android:id="@+id/transactionHistoryFragment"
         android:icon="@drawable/ic_transaction"
         android:title="@string/transactions" />
+    <item
+        android:id="@+id/usersFragment"
+        android:icon="@drawable/ic_client"
+        android:title="@string/profile" />
 </menu>

@@ -10,7 +10,7 @@
         android:id="@+id/dialogTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Confirm Transfer"
+        android:text="@string/confirm_transfer"
         android:textAlignment="center"
         android:textSize="20sp"
         android:textStyle="bold"
@@ -34,7 +34,7 @@
                 android:id="@+id/from_account_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="From Account"
+                android:text="@string/from_account"
                 android:textColor="@android:color/darker_gray" />
 
             <TextView
@@ -50,7 +50,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="To Account"
+                android:text="@string/to_account"
                 android:textColor="@android:color/darker_gray" />
 
             <TextView
@@ -66,7 +66,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Amount"
+                android:text="@string/amount"
                 android:textColor="@android:color/darker_gray" />
 
             <TextView
@@ -96,7 +96,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:text="Cancel" />
+            android:text="@string/cancel" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/confirm"
@@ -104,7 +104,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="Confirm" />
+            android:text="@string/confirm" />
 
     </LinearLayout>
 

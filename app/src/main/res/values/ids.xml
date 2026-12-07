@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item name="action_loginFragment_to_userAccountFragment" type="id" />
-    <item name="action_accountsFragment_to_transferFragment" type="id" />
+    <item name="signed_in_graph" type="id" />
+    <item name="signed_out_graph" type="id" />
 </resources>

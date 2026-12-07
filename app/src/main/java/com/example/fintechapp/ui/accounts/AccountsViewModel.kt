@@ -1,52 +1,34 @@
 package com.example.fintechapp.ui.accounts
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.example.fintechapp.data.model.Transaction
 import com.example.fintechapp.data.repository.AccountRepository
+import java.math.BigDecimal
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
-class AccountsViewModel(
-    private val repository: AccountRepository
-) : ViewModel() {
+@OptIn(ExperimentalCoroutinesApi::class)
+class AccountsViewModel(private val repository: AccountRepository) : ViewModel() {
+    private val currentUserId = MutableStateFlow<String?>(null)
 
-    private val _currentUserId = MutableStateFlow<String?>(null)
-
-    val accounts = _currentUserId.filterNotNull().flatMapLatest { userId ->
-        repository.getAccountsForUser(userId)
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    fun setCurrentUser(userId: String) {
-        _currentUserId.value = userId
+    val accounts = currentUserId.flatMapLatest { userId ->
+        if (userId == null) flowOf(Result.success(emptyList()))
+        else repository.getAccountsForUser(userId).map { Result.success(it) }.catch { emit(Result.failure(it)) }
     }
 
-    fun performTransfer(sourceId: String, destinationId: String, amount: Double) {
-
+    val history = currentUserId.flatMapLatest { userId ->
+        if (userId == null) flowOf(Result.success(emptyList()))
+        else repository.getHistory(userId).map { Result.success(it) }.catch { emit(Result.failure(it)) }
     }
 
+    fun setCurrentUser(userId: String?) {
+        currentUserId.value = userId
+    }
 
+    suspend fun performTransfer(transferId: String, sourceId: String, destinationId: String, amount: BigDecimal) =
+        currentUserId.value?.let { repository.performTransfer(it, transferId, sourceId, destinationId, amount) }
+            ?: Result.failure(IllegalStateException("Sign in to transfer funds"))
 }
-
-class AccountViewModel(
-    private val accountRepository: AccountRepository
-) : ViewModel() {
-
-    private val _transferResult = MutableStateFlow<Result<Transaction>?>(null)
-    val transferResult: StateFlow<Result<Transaction>?> = _transferResult
-
-    fun getAccountsForUser(userId: String) = accountRepository.getAccountsForUser(userId)
-
-    fun performTransfer(sourceId: String, destinationId: String, amount: Double) {
-        viewModelScope.launch {
-            _transferResult.value =
-                accountRepository.performTransfer(sourceId, destinationId, amount)
-        }
-    }
-}
-
